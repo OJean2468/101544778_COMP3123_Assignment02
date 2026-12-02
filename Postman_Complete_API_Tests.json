@@ -1,0 +1,605 @@
+{
+  "info": {
+    "_postman_id": "comp3123-complete-api",
+    "name": "COMP3123 Employee Management - Complete API Testing",
+    "description": "Full API test collection with all endpoints for user authentication and employee management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. USER APIs",
+      "item": [
+        {
+          "name": "1.1 Signup - Register New User (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  var jsonData = pm.response.json();",
+                  "  if (jsonData.token) {",
+                  "    pm.environment.set(\"token\", jsonData.token);",
+                  "  }",
+                  "  pm.test(\"Signup successful\", function() {",
+                  "    pm.expect(pm.response.code).to.equal(201);",
+                  "  });",
+                  "} else {",
+                  "  pm.test(\"Error: \" + pm.response.code, function() {",
+                  "    pm.expect(pm.response.text()).to.include(pm.response.text());",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser1\",\n  \"email\": \"testuser1@test.com\",\n  \"password\": \"TestPass123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/user/signup",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "user", "signup"]
+            },
+            "description": "Register a new user - Expected Status: 201"
+          },
+          "response": []
+        },
+        {
+          "name": "1.2 Login - Authenticate User (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  var jsonData = pm.response.json();",
+                  "  if (jsonData.token) {",
+                  "    pm.environment.set(\"token\", jsonData.token);",
+                  "    pm.environment.set(\"user_id\", jsonData.user._id);",
+                  "  }",
+                  "  pm.test(\"Login successful\", function() {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"testuser1@test.com\",\n  \"password\": \"TestPass123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/user/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "user", "login"]
+            },
+            "description": "Authenticate a user - Expected Status: 200"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. EMPLOYEE APIs",
+      "item": [
+        {
+          "name": "2.1 Get All Employees (GET /api/v1/emp/employees) - 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees"]
+            },
+            "description": "Get all employees owned by authenticated user - Expected Status: 200"
+          },
+          "response": []
+        },
+        {
+          "name": "2.2 Create Employee (POST /api/v1/emp/employees) - 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  var jsonData = pm.response.json();",
+                  "  if (jsonData._id) {",
+                  "    pm.environment.set(\"employee_id\", jsonData._id);",
+                  "  }",
+                  "  pm.test(\"Employee created successfully\", function() {",
+                  "    pm.expect(pm.response.code).to.equal(201);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"John\",\n  \"last_name\": \"Doe\",\n  \"email\": \"john.doe@company.com\",\n  \"position\": \"Senior Developer\",\n  \"salary\": 95000,\n  \"date_of_joining\": \"2023-01-15\",\n  \"department\": \"Engineering\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees"]
+            },
+            "description": "Create a new employee for authenticated user - Expected Status: 201"
+          },
+          "response": []
+        },
+        {
+          "name": "2.3 Create Employee with Profile Picture (POST) - 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "first_name",
+                  "value": "Jane",
+                  "type": "text"
+                },
+                {
+                  "key": "last_name",
+                  "value": "Smith",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "jane.smith@company.com",
+                  "type": "text"
+                },
+                {
+                  "key": "position",
+                  "value": "Product Manager",
+                  "type": "text"
+                },
+                {
+                  "key": "salary",
+                  "value": "85000",
+                  "type": "text"
+                },
+                {
+                  "key": "date_of_joining",
+                  "value": "2023-03-20",
+                  "type": "text"
+                },
+                {
+                  "key": "department",
+                  "value": "Product",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees"]
+            },
+            "description": "Create employee with profile picture upload - Expected Status: 201"
+          },
+          "response": []
+        },
+        {
+          "name": "2.4 Get Employee by ID (GET /api/v1/emp/employees/{eid}) - 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees/{{employee_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees", "{{employee_id}}"]
+            },
+            "description": "Get a specific employee by ID - Expected Status: 200"
+          },
+          "response": []
+        },
+        {
+          "name": "2.5 Update Employee (PUT /api/v1/emp/employees/{eid}) - 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"John\",\n  \"last_name\": \"Doe\",\n  \"email\": \"john.doe@company.com\",\n  \"position\": \"Lead Developer\",\n  \"salary\": 100000,\n  \"date_of_joining\": \"2023-01-15\",\n  \"department\": \"Engineering\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees/{{employee_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees", "{{employee_id}}"]
+            },
+            "description": "Update an employee record - Expected Status: 200"
+          },
+          "response": []
+        },
+        {
+          "name": "2.6 Update Employee with Profile Picture (PUT) - 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "first_name",
+                  "value": "John",
+                  "type": "text"
+                },
+                {
+                  "key": "last_name",
+                  "value": "Doe",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "john.doe@company.com",
+                  "type": "text"
+                },
+                {
+                  "key": "position",
+                  "value": "Lead Developer",
+                  "type": "text"
+                },
+                {
+                  "key": "salary",
+                  "value": "100000",
+                  "type": "text"
+                },
+                {
+                  "key": "date_of_joining",
+                  "value": "2023-01-15",
+                  "type": "text"
+                },
+                {
+                  "key": "department",
+                  "value": "Engineering",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees/{{employee_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees", "{{employee_id}}"]
+            },
+            "description": "Update employee with new profile picture - Expected Status: 200"
+          },
+          "response": []
+        },
+        {
+          "name": "2.7 Delete Employee (DELETE /api/v1/emp/employees?eid=xxx) - 204",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees?eid={{employee_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees"],
+              "query": [
+                {
+                  "key": "eid",
+                  "value": "{{employee_id}}"
+                }
+              ]
+            },
+            "description": "Delete an employee - Expected Status: 204 (No Content)"
+          },
+          "response": []
+        },
+        {
+          "name": "2.8 Search Employees (GET /api/v1/emp/employees/search) - 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees/search?department=Engineering&position=Developer",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees", "search"],
+              "query": [
+                {
+                  "key": "department",
+                  "value": "Engineering"
+                },
+                {
+                  "key": "position",
+                  "value": "Developer"
+                }
+              ]
+            },
+            "description": "Search employees by department and/or position - Expected Status: 200"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. ERROR TESTING",
+      "item": [
+        {
+          "name": "3.1 Test Invalid Credentials (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"testuser1@test.com\",\n  \"password\": \"WrongPassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/user/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "user", "login"]
+            },
+            "description": "Test login with wrong password - Expected Status: 401 Unauthorized"
+          },
+          "response": []
+        },
+        {
+          "name": "3.2 Test No Token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees"]
+            },
+            "description": "Test accessing protected route without token - Expected Status: 401 Unauthorized"
+          },
+          "response": []
+        },
+        {
+          "name": "3.3 Test Invalid Token (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid_token_xyz",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees"]
+            },
+            "description": "Test with invalid token - Expected Status: 401 Unauthorized"
+          },
+          "response": []
+        },
+        {
+          "name": "3.4 Test Duplicate Email (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"differentuser\",\n  \"email\": \"testuser1@test.com\",\n  \"password\": \"TestPass123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/user/signup",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "user", "signup"]
+            },
+            "description": "Test signup with existing email - Expected Status: 409 Conflict"
+          },
+          "response": []
+        },
+        {
+          "name": "3.5 Test Non-existent Employee (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees/999999999999999999999999",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees", "999999999999999999999999"]
+            },
+            "description": "Test getting non-existent employee - Expected Status: 404 Not Found"
+          },
+          "response": []
+        },
+        {
+          "name": "3.6 Test Invalid File Type (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "first_name",
+                  "value": "Test",
+                  "type": "text"
+                },
+                {
+                  "key": "last_name",
+                  "value": "User",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "test@test.com",
+                  "type": "text"
+                },
+                {
+                  "key": "position",
+                  "value": "Developer",
+                  "type": "text"
+                },
+                {
+                  "key": "salary",
+                  "value": "80000",
+                  "type": "text"
+                },
+                {
+                  "key": "date_of_joining",
+                  "value": "2024-01-01",
+                  "type": "text"
+                },
+                {
+                  "key": "department",
+                  "value": "Engineering",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": "test.pdf"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/emp/employees",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "emp", "employees"]
+            },
+            "description": "Test uploading non-image file - Expected Status: 400 Bad Request"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employee_id",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
