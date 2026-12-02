@@ -640,42 +640,6 @@ Response: 200 OK with all API endpoint status codes and descriptions
 
 ---
 
-## Known Limitations
-
-### Not Implemented
-- **User Profile Management:** No user profile edit page
-- **Admin Dashboard:** No admin view for all users' employees
-- **Pagination:** Employee list doesn't paginate (loads all at once)
-- **Filtering:** No advanced filtering besides search
-- **Notifications:** No email notifications on employee changes
-- **API Documentation:** No Swagger/OpenAPI docs
-- **Testing:** No automated unit/integration tests
-- **Caching:** No Redis or HTTP caching layer
-
-### Incomplete Features
-- **Profile Picture:** Only supports single image, no cropping
-- **Audit Logs:** No change history for employee records
-- **Batch Operations:** Cannot delete multiple employees at once
-- **Export:** No CSV/PDF export of employee data
-- **Soft Delete:** No soft-delete for data recovery
-
-### Performance Considerations
-- **Large Datasets:** Search/list may be slow with 10,000+ employees
-- **Image Storage:** No CDN, images served from local server
-- **Database Indexing:** Only indexed on `user` and `email` fields
-- **Connection Pooling:** Default Mongoose connection pool may need tuning
-
-### Browser Support
-- **Minimum:** Chrome 90+, Firefox 88+, Safari 14+, Edge 90+
-- **IE 11:** Not supported (ES6+ features used)
-
-### Docker Limitations
-- **Volume Mounts:** File uploads not persisted across container restarts
-- **Multi-container:** No support for scaling to multiple backend instances
-- **Network:** Docker network not accessible from host (use localhost:PORT)
-
----
-
 ## Testing
 
 ### Manual API Testing
@@ -692,6 +656,7 @@ for i in {1..6}; do
 done
 # 6th request returns 429
 ```
+---
 
 **Health Check:**
 ```bash
@@ -699,36 +664,6 @@ curl http://localhost:3001/health
 curl http://localhost:3001/health/detailed
 curl http://localhost:3001/health/status-codes
 ```
-
----
-
-## Support and Troubleshooting
-
-### Common Issues
-
-**Docker Compose fails to start:**
-- Ensure ports 3000, 3001, 27017, 8081 are available
-- Run `docker compose down` to clean up
-- Check `.env` file has all required variables
-
-**Frontend can't connect to backend:**
-- Verify `REACT_APP_API_URL=http://localhost:3001`
-- Check backend is running on correct port
-- Clear browser cache and localStorage
-
-**MongoDB connection fails:**
-- Verify MongoDB container is healthy: `docker ps`
-- Check `MONGODB_URI` matches container setup
-- Ensure `MONGO_USERNAME` and `MONGO_PASSWORD` are set
-
-**Rate limit always triggered:**
-- Clear browser storage: DevTools → Application → Clear site data
-- Or wait 15 minutes for rate limit window to reset
-
----
-
-## License
-ISC
 
 ## Author
 O'Neal Jean (101544778)
