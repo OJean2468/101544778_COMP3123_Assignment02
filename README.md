@@ -106,7 +106,7 @@ A React-based Employee Management System that allows users to:
 
 1. **Clone the repository**
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/OJean2468/101544778_COMP3123_Assignment02.git
    cd 101544778_comp3123_assignment2_reactjs
    ```
 
