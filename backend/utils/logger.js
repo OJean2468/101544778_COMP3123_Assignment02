@@ -6,22 +6,33 @@ const fs = require('fs');
 
 if (!fs.existsSync(logsDir)) {
   fs.mkdirSync(logsDir, { recursive: true });
+  console.log(`Created logs directory: ${logsDir}`);
+} else {
+  console.log(`Logs directory exists: ${logsDir}`);
 }
 
 const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'info',
   format: winston.format.combine(
-    winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+    winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss.SSSZ' }),
     winston.format.errors({ stack: true }),
     winston.format.printf(({ timestamp, level, message, ...meta }) => {
-      return `${timestamp} [${level.toUpperCase()}]: ${message} ${
-        Object.keys(meta).length ? JSON.stringify(meta, null, 2) : ''
-      }`;
+      const metaStr = Object.keys(meta).length ? JSON.stringify(meta) : '';
+      return `[${timestamp}] [${level.toUpperCase().padEnd(7)}] ${message} ${metaStr}`;
     })
   ),
   transports: [
-    new winston.transports.File({ filename: path.join(logsDir, 'error.log'), level: 'error' }),
-    new winston.transports.File({ filename: path.join(logsDir, 'combined.log') })
+    new winston.transports.File({
+      filename: path.join(logsDir, 'error.log'),
+      level: 'error',
+      maxsize: 10485760,
+      maxFiles: 5
+    }),
+    new winston.transports.File({
+      filename: path.join(logsDir, 'app.log'),
+      maxsize: 10485760,
+      maxFiles: 5
+    })
   ]
 });
 
@@ -29,12 +40,18 @@ if (process.env.NODE_ENV !== 'production') {
   logger.add(
     new winston.transports.Console({
       format: winston.format.combine(
+        winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss.SSSZ' }),
         winston.format.colorize(),
-        winston.format.simple()
+        winston.format.printf(({ timestamp, level, message, ...meta }) => {
+          const metaStr = Object.keys(meta).length ? JSON.stringify(meta) : '';
+          return `[${timestamp}] [${level.toUpperCase().padEnd(7)}] ${message} ${metaStr}`;
+        })
       )
     })
   );
 }
+
+console.log(`Logger initialized. Logging to: ${path.join(logsDir, 'app.log')}`);
 
 const sanitizeObject = (obj) => {
   if (!obj || typeof obj !== 'object') return obj;

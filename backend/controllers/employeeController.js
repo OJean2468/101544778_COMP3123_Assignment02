@@ -2,14 +2,18 @@ const Employee = require('../models/Employee');
 const mongoose = require('mongoose');
 const { validationResult } = require('express-validator');
 const { deleteFile, getUploadPath } = require('../middleware/uploadMiddleware');
+const { logger } = require('../utils/logger');
 
 // #3: GET /api/v1/emp/employees (Status: 200)
 // Get employees owned by the authenticated user
 exports.getAllEmployees = async (req, res) => {
   try {
+    logger.info('Fetching all employees', { userId: req.user.id });
     const employees = await Employee.find({ user: req.user.id });
+    logger.info('Employees fetched successfully', { userId: req.user.id, count: employees.length });
     return res.status(200).json(employees);
   } catch (error) {
+    logger.error('Error fetching employees', { userId: req.user.id, error: error.message });
     return res.status(500).json({
       status: false,
       message: error.message || 'Error retrieving employees'
@@ -24,6 +28,7 @@ exports.createEmployee = async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       if (req.file) deleteFile(req.file.filename);
+      logger.warn('Employee creation validation failed', { userId: req.user.id, errors: errors.array() });
       return res.status(400).json({
         status: false,
         message: 'Validation failed',
@@ -41,6 +46,15 @@ exports.createEmployee = async (req, res) => {
       department
     } = req.body;
 
+    logger.info('Creating new employee', {
+      userId: req.user.id,
+      name: `${first_name} ${last_name}`,
+      email,
+      position,
+      department,
+      hasProfilePicture: !!req.file
+    });
+
     const employeeData = {
       first_name,
       last_name,
@@ -57,6 +71,11 @@ exports.createEmployee = async (req, res) => {
     }
 
     const newEmployee = await Employee.create(employeeData);
+    logger.info('Employee created successfully', {
+      userId: req.user.id,
+      employeeId: newEmployee._id,
+      name: `${newEmployee.first_name} ${newEmployee.last_name}`
+    });
 
     return res.status(201).json({
       message: 'Employee created successfully.',
@@ -65,6 +84,7 @@ exports.createEmployee = async (req, res) => {
     });
   } catch (error) {
     if (req.file) deleteFile(req.file.filename);
+    logger.error('Error creating employee', { userId: req.user.id, error: error.message });
     return res.status(500).json({
       status: false,
       message: error.message || 'Error creating employee'
@@ -79,11 +99,14 @@ exports.getEmployeeById = async (req, res) => {
     const { eid } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(eid)) {
+      logger.warn('Invalid employee ID format', { userId: req.user.id, employeeId: eid });
       return res.status(400).json({
         status: false,
         message: 'Invalid employee ID format'
       });
     }
+
+    logger.info('Fetching employee by ID', { userId: req.user.id, employeeId: eid });
 
     // Must match BOTH employee ID and the logged-in user's ID
     const employee = await Employee.findOne({
@@ -92,14 +115,22 @@ exports.getEmployeeById = async (req, res) => {
     });
 
     if (!employee) {
+      logger.warn('Employee not found or no permission', { userId: req.user.id, employeeId: eid });
       return res.status(404).json({
         status: false,
         message: 'Employee not found or you do not have permission to view it'
       });
     }
 
+    logger.info('Employee fetched successfully', {
+      userId: req.user.id,
+      employeeId: eid,
+      name: `${employee.first_name} ${employee.last_name}`
+    });
+
     return res.status(200).json(employee);
   } catch (error) {
+    logger.error('Error fetching employee', { userId: req.user.id, employeeId: req.params.eid, error: error.message });
     return res.status(500).json({
       status: false,
       message: error.message || 'Error retrieving employee'
@@ -115,6 +146,7 @@ exports.updateEmployee = async (req, res) => {
 
     if (!mongoose.Types.ObjectId.isValid(eid)) {
       if (req.file) deleteFile(req.file.filename);
+      logger.warn('Invalid employee ID format for update', { userId: req.user.id, employeeId: eid });
       return res.status(400).json({
         status: false,
         message: 'Invalid employee ID format'
@@ -124,12 +156,19 @@ exports.updateEmployee = async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       if (req.file) deleteFile(req.file.filename);
+      logger.warn('Employee update validation failed', { userId: req.user.id, employeeId: eid, errors: errors.array() });
       return res.status(400).json({
         status: false,
         message: 'Validation failed',
         errors: errors.array()
       });
     }
+
+    logger.info('Updating employee', {
+      userId: req.user.id,
+      employeeId: eid,
+      hasProfilePicture: !!req.file
+    });
 
     const updateData = { ...req.body };
     delete updateData.user;
@@ -151,11 +190,18 @@ exports.updateEmployee = async (req, res) => {
 
     if (!updatedEmployee) {
       if (req.file) deleteFile(req.file.filename);
+      logger.warn('Employee not found or no permission for update', { userId: req.user.id, employeeId: eid });
       return res.status(404).json({
         status: false,
         message: 'Employee not found or you do not have permission to update it'
       });
     }
+
+    logger.info('Employee updated successfully', {
+      userId: req.user.id,
+      employeeId: eid,
+      name: `${updatedEmployee.first_name} ${updatedEmployee.last_name}`
+    });
 
     return res.status(200).json({
       message: 'Employee details updated successfully.',
@@ -163,6 +209,7 @@ exports.updateEmployee = async (req, res) => {
     });
   } catch (error) {
     if (req.file) deleteFile(req.file.filename);
+    logger.error('Error updating employee', { userId: req.user.id, employeeId: req.params.eid, error: error.message });
     return res.status(500).json({
       status: false,
       message: error.message || 'Error updating employee'
@@ -177,11 +224,14 @@ exports.deleteEmployee = async (req, res) => {
     const { eid } = req.query;
 
     if (!eid || !mongoose.Types.ObjectId.isValid(eid)) {
+      logger.warn('Invalid employee ID for deletion', { userId: req.user.id, employeeId: eid });
       return res.status(400).json({
         status: false,
         message: 'Valid employee ID query parameter (?eid=xxx) is required'
       });
     }
+
+    logger.info('Deleting employee', { userId: req.user.id, employeeId: eid });
 
     const deletedEmployee = await Employee.findOneAndDelete({
       _id: eid,
@@ -189,6 +239,7 @@ exports.deleteEmployee = async (req, res) => {
     });
 
     if (!deletedEmployee) {
+      logger.warn('Employee not found or no permission for deletion', { userId: req.user.id, employeeId: eid });
       return res.status(404).json({
         status: false,
         message: 'Employee not found or you do not have permission to delete it'
@@ -199,8 +250,15 @@ exports.deleteEmployee = async (req, res) => {
       deleteFile(deletedEmployee.profile_picture);
     }
 
+    logger.info('Employee deleted successfully', {
+      userId: req.user.id,
+      employeeId: eid,
+      name: `${deletedEmployee.first_name} ${deletedEmployee.last_name}`
+    });
+
     return res.status(204).send();
   } catch (error) {
+    logger.error('Error deleting employee', { userId: req.user.id, employeeId: req.query.eid, error: error.message });
     return res.status(500).json({
       status: false,
       message: error.message || 'Error deleting employee'
@@ -214,9 +272,12 @@ exports.searchEmployees = async (req, res) => {
   try {
     let { department, position } = req.query;
 
+    logger.info('Searching employees', { userId: req.user.id, department, position });
+
     // Validate and sanitize query parameters
     if (department !== undefined) {
       if (typeof department !== 'string') {
+        logger.warn('Invalid department parameter type', { userId: req.user.id, type: typeof department });
         return res.status(400).json({
           status: false,
           message: 'Invalid department parameter: must be a string'
@@ -224,6 +285,7 @@ exports.searchEmployees = async (req, res) => {
       }
       department = department.trim();
       if (department.length > 100) {
+        logger.warn('Department parameter too long', { userId: req.user.id, length: department.length });
         return res.status(400).json({
           status: false,
           message: 'Invalid department parameter: must be 100 characters or less'
@@ -233,6 +295,7 @@ exports.searchEmployees = async (req, res) => {
 
     if (position !== undefined) {
       if (typeof position !== 'string') {
+        logger.warn('Invalid position parameter type', { userId: req.user.id, type: typeof position });
         return res.status(400).json({
           status: false,
           message: 'Invalid position parameter: must be a string'
@@ -240,6 +303,7 @@ exports.searchEmployees = async (req, res) => {
       }
       position = position.trim();
       if (position.length > 100) {
+        logger.warn('Position parameter too long', { userId: req.user.id, length: position.length });
         return res.status(400).json({
           status: false,
           message: 'Invalid position parameter: must be 100 characters or less'
@@ -260,9 +324,16 @@ exports.searchEmployees = async (req, res) => {
     }
 
     const employees = await Employee.find(filter);
+    logger.info('Employee search completed', {
+      userId: req.user.id,
+      department,
+      position,
+      resultCount: employees.length
+    });
 
     return res.status(200).json(employees);
   } catch (error) {
+    logger.error('Error searching employees', { userId: req.user.id, error: error.message });
     return res.status(500).json({
       status: false,
       message: error.message || 'Error searching employees'

@@ -8,12 +8,35 @@ const userRoutes = require('./routes/userRoutes');
 const employeeRoutes = require('./routes/employeeRoutes');
 const { logger } = require('./utils/logger');
 
+console.log('Starting application...\n');
+
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3001;
 const MONGODB_URI = process.env.MONGODB_URI;
 const CORS_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:3000';
 
 app.use(express.json());
+
+const requestLogger = (req, res, next) => {
+  const startTime = Date.now();
+  const { method, path, url } = req;
+
+  res.on('finish', () => {
+    const duration = Date.now() - startTime;
+    const statusCode = res.statusCode;
+    logger.info(`${method} ${path} called`, {
+      method,
+      path,
+      statusCode,
+      duration: `${duration}ms`,
+      userAgent: req.get('user-agent')
+    });
+  });
+
+  next();
+};
+
+app.use(requestLogger);
 
 app.use(
   helmet({
@@ -89,31 +112,62 @@ app.use((err, _req, res, _next) => {
 });
 
 const connectWithRetry = async (retries = 10, delayMs = 3000) => {
+  logger.info('Attempting to connect to MongoDB...', { uri: MONGODB_URI ? MONGODB_URI.replace(/\/\/.*@/, '//***:***@') : 'NOT SET' });
+
   for (let attempt = 1; ; attempt++) {
     try {
+      logger.info(`MongoDB connection attempt ${attempt}/${retries}...`);
       await mongoose.connect(MONGODB_URI);
-      logger.info('Connected to MongoDB');
+      logger.info('Connected to MongoDB successfully');
+      console.log('Connected to MongoDB\n');
       return;
     } catch (err) {
-      if (attempt >= retries) throw err;
-      logger.warn(`MongoDB connection attempt ${attempt} failed, retrying in ${delayMs}ms...`);
+      if (attempt >= retries) {
+        logger.error('MongoDB connection failed - max retries exceeded', { error: err.message });
+        throw err;
+      }
+      logger.warn(`MongoDB connection attempt ${attempt} failed, retrying in ${delayMs}ms...`, { error: err.message });
+      console.log(`Retrying connection in ${delayMs}ms...\n`);
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
 };
 
 const start = async () => {
-  if (!MONGODB_URI) throw new Error('MONGODB_URI is not set');
-  if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is not set');
+  logger.info('Application initialization started');
+
+  if (!MONGODB_URI) {
+    logger.error('Configuration error: MONGODB_URI is not set');
+    throw new Error('MONGODB_URI is not set');
+  }
+  if (!process.env.JWT_SECRET) {
+    logger.error('Configuration error: JWT_SECRET is not set');
+    throw new Error('JWT_SECRET is not set');
+  }
+
+  logger.info('Configuration validated');
 
   await connectWithRetry();
-  app.listen(PORT, () => {
-    logger.info(`Server running on port ${PORT}`);
-    logger.info(`CORS enabled for origin: ${CORS_ORIGIN}`);
+
+  const server = app.listen(PORT, () => {
+    logger.info(`Server running on port ${PORT}`, { port: PORT });
+    logger.info(`CORS enabled for origin: ${CORS_ORIGIN}`, { corsOrigin: CORS_ORIGIN });
+    logger.info('Request logging: ENABLED');
+    logger.info('Application ready to accept requests\n');
+
+    console.log(`\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+    console.log(`Server running on port ${PORT}`);
+    console.log(`Logs: backend/logs/app.log`);
+    console.log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`);
+  });
+
+  server.on('error', (err) => {
+    logger.error('Server error', { error: err.message });
   });
 };
 
 start().catch((err) => {
   logger.error('Server startup failed', { error: err.message });
+  console.error(`\nStartup error: ${err.message}\n`);
   process.exit(1);
 });
